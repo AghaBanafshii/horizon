@@ -1,33 +1,54 @@
 # Local offline player profiles
 
-Horizon can keep a local player identity separately from Microsoft accounts. A local
-identity is not verified by Microsoft or Mojang and does not own Minecraft: Java Edition.
+Horizon keeps local player profiles separately from Microsoft accounts. A local profile is
+not verified by Microsoft or Mojang, does not own Minecraft: Java Edition, and cannot
+authenticate to online-mode servers.
 
-## Current implementation
+## Create and manage profiles
 
-The launcher stores local profiles in `offline-accounts.json` under its data directory.
-The Rust API in `account::offline` supports:
+Use the launcher CLI:
 
-- `add(name)`: create and select a local profile.
-- `list()`: list local profiles.
-- `select(name_or_uuid)`: select a local profile.
-- `remove(name_or_uuid)`: remove a local profile.
+```sh
+horizon-launcher account offline add MyPlayer
+horizon-launcher account offline list
+horizon-launcher account offline select MyPlayer
+horizon-launcher account offline remove MyPlayer
+horizon-launcher account offline disable
+```
 
-When a local profile is selected, `account::session_for_game` writes a local
-`legacy` session handoff instead of contacting Microsoft authentication services.
-The handoff is stored in the game's sessions directory with user-only permissions
-where the operating system supports them.
+Names must be 3–16 ASCII letters, digits or underscores. Creating a profile selects it
+immediately. Profiles and their selected state are saved in `offline-accounts.json` under
+the launcher's data directory (including the portable data directory when Portable Mode is
+enabled).
+
+The Account settings page shows the active local profile and offers a switch back to the
+selected Microsoft account. Local profile creation and management are currently exposed
+through the CLI.
+
+## Launch behavior
+
+When a local profile is selected, the launcher's normal game-session path writes a one-use
+legacy session handoff and does not contact Microsoft authentication services for that
+launch. Selecting a Microsoft account in Account settings, signing in, or running
+`account offline disable` turns off the local profile and restores the Microsoft account
+path.
+
+The local session file is stored in the game's sessions directory and contains only the
+local player name, UUID, a placeholder access token, and the `legacy` user type. It is
+not an authentication credential.
 
 ## Server compatibility
 
-Use local profiles only for single-player/offline play and servers explicitly configured
-for offline-mode authentication (`online-mode=false`). They cannot authenticate to
-Minecraft's official services or join online-mode servers as an authenticated account.
-Names and UUIDs are local identifiers, not proof of ownership or identity.
+Use local profiles for single-player/offline play and servers explicitly configured for
+offline-mode authentication (`online-mode=false`). Such servers do not verify the player's
+identity: another player may use the same name. Do not use a local profile to impersonate
+another person or to access online-mode servers. Official services and online-mode servers
+require a Microsoft-authenticated Minecraft account.
 
-## Limitations
+## Current limitations
 
-The first implementation exposes the profile operations as a Rust API. The graphical
-Account settings and CLI commands are not wired up yet. Split-screen sessions continue
-to use Microsoft accounts. A selected local profile takes precedence for the primary
-game launch; remove or switch the selection before returning to Microsoft-account play.
+- Local profile creation, selection, listing and removal are available through the CLI;
+  the graphical Account page shows the active local profile and can switch back to Microsoft.
+- Split-screen secondary sessions continue to use Microsoft accounts.
+- A local profile does not bypass Minecraft ownership checks for Microsoft accounts; it is
+  a separate local-only launch mode.
