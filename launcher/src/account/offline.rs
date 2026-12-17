@@ -130,6 +130,16 @@ impl std::error::Error for NoProfile {}
 pub fn write_game_session(game_home: &Path, profile: &Profile) -> Result<GameSession, String> {
     let dir = game_home.join("sessions");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    // Remove expired handoffs left by launches that never reached the game.
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        for entry in entries.flatten() {
+            let expired = entry.metadata().and_then(|m| m.modified())
+                .is_ok_and(|modified| modified.elapsed().is_ok_and(|age| age > std::time::Duration::from_secs(120)));
+            if expired {
+                let _ = std::fs::remove_file(entry.path());
+            }
+        }
+    }
     let mut random = [0u8; 12];
     getrandom::fill(&mut random).map_err(|e| e.to_string())?;
     let suffix: String = random.iter().map(|b| format!("{b:02x}")).collect();
