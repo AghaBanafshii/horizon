@@ -1038,8 +1038,10 @@ pub(crate) fn tool_safe(path: &Path) -> bool {
 /// link (horizon-mixins refuses one, and macOS's /tmp is one). On Windows, when the resolved
 /// path isn't [`tool_safe`], [`windows_build_dir`] names the same folder a way MinGW-w64 can open.
 pub fn build_dir() -> PathBuf {
-    if let Some(root) = portable_root() {
-        return root.join("build");
+    if std::env::var_os("HORIZON_LAUNCHER_HOME").is_none_or(|p| p.is_empty()) {
+        if let Some(root) = portable_root() {
+            return root.join("build");
+        }
     }
     // Tests keep it inside their scratch launcher folder (`data_dir`).
     if !cfg!(test) && std::env::var_os("HORIZON_LAUNCHER_HOME").is_none_or(|p| p.is_empty()) {
