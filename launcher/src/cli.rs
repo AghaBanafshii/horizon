@@ -119,9 +119,28 @@ enum ServersCmd {
     Forget { server: String },
 }
 #[derive(Subcommand)]
-enum AccountCmd {
-    /// The signed-in accounts and which one plays
+enum OfflineAccountCmd {
+    /// Create a local profile and make it the active player
+    Add { name: String },
+    /// List local profiles and mark the active one
     List,
+    /// Make a local profile the active player
+    Select { who: String },
+    /// Remove a local profile
+    Remove { who: String },
+    /// Stop using a local profile and return to the selected Microsoft account
+    Disable,
+}
+
+#[derive(Subcommand)]
+enum AccountCmd {
+    /// The signed-in Microsoft accounts and which one plays
+    List,
+    /// Manage local profiles for offline-mode play
+    Offline {
+        #[command(subcommand)]
+        action: OfflineAccountCmd,
+    },
     /// Sign in with a Microsoft account in your browser (device code). Play needs one that owns
     /// Minecraft: Java Edition
     SignIn {
@@ -2127,6 +2146,49 @@ fn account_command(action: AccountCmd, as_json: bool) -> Result<(), String> {
             .ok_or_else(|| format!("No signed-in account {who}. See `horizon-launcher account`."))
     };
     match action {
+        AccountCmd::Offline { action } => match action {
+            OfflineAccountCmd::Add { name } => {
+                let profile = account::offline::add(&name)?;
+                if as_json {
+                    json(serde_json::json!({ "profile": profile, "active": true }));
+                } else {
+                    println!("Created local profile {} ({}). It is now active.", profile.name, profile.uuid);
+                    println!("This identity is for offline play and offline-mode servers only.");
+                }
+            }
+            OfflineAccountCmd::List => {
+                let active = account::offline::selected().map_err(|e| e.to_string())?;
+                let profiles = account::offline::list();
+                if as_json {
+                    json(serde_json::json!({
+                        "profiles": profiles.iter().map(|p| serde_json::json!({
+                            "name": p.name,
+                            "uuid": p.uuid,
+                            "active": active.as_ref().is_some_and(|a| a.uuid == p.uuid),
+                        })).collect::<Vec<_>>(),
+                    }));
+                } else if profiles.is_empty() {
+                    println!("No local profiles. Create one with: horizon-launcher account offline add NAME");
+                } else {
+                    for profile in profiles {
+                        let mark = if active.as_ref().is_some_and(|a| a.uuid == profile.uuid) { "*" } else { " " };
+                        println!("{mark} {}  {}", profile.name, profile.uuid);
+                    }
+                }
+            }
+            OfflineAccountCmd::Select { who } => {
+                account::offline::select(&who)?;
+                println!("The game now uses local profile {who}.");
+            }
+            OfflineAccountCmd::Remove { who } => {
+                account::offline::remove(&who)?;
+                println!("Removed local profile {who}.");
+            }
+            OfflineAccountCmd::Disable => {
+                account::offline::disable()?;
+                println!("Local profile disabled. The selected Microsoft account will be used, if available.");
+            }
+        },
         AccountCmd::List => {
             if as_json {
                 json(serde_json::json!({
