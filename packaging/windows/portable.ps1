@@ -11,7 +11,8 @@ foreach ($folder in @($data, $launcherData, $gameData, $buildData)) { New-Item -
 # Refresh absolute roots every launch so moving the whole folder to another drive remains safe.
 $locationFile = Join-Path $data "location.json"
 $location = @{ version = 1; roots = @{ launcher = [System.IO.Path]::GetFullPath($launcherData); game = [System.IO.Path]::GetFullPath($gameData); build = [System.IO.Path]::GetFullPath($buildData) } }
-$location | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $locationFile -Encoding utf8
+$json = $location | ConvertTo-Json -Depth 5
+[System.IO.File]::WriteAllText($locationFile, $json, [System.Text.UTF8Encoding]::new($false))
 $env:HORIZON_LAUNCHER_LOCATION_FILE = $locationFile
 & $exe @LauncherArgs
 exit $LASTEXITCODE
