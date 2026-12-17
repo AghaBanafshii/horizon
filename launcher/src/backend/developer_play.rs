@@ -8,7 +8,32 @@ pub fn client_as(tag: &str, who: Option<&str>) -> Result<Command, String> {
     }
     let sign_in_step = PlayStepTimer::start("reading the sign-in");
     let hint = |refused: String| format!("{refused} {}", crate::i18n::tr(SIGN_IN_HINT));
-    let session = if crate::developer_offline::enabled(tag) && who.is_none() {
+    // A selected local profile takes precedence over Microsoft sign-in for ordinary
+    // CLI launches. Its one-use session file is consumed by the game just like an
+    // authenticated session, but it does not claim ownership or online-mode access.
+    let offline_profile = if who.is_none() {
+        match account::offline::selected() {
+            Ok(profile) => profile,
+            Err(error) => {
+                sign_in_step.failed(PlayStepFailure::Account);
+                return Err(error.to_string());
+            }
+        }
+    } else {
+        None
+    };
+    let session = if let Some(profile) = offline_profile {
+        match account::offline::write_game_session(&game_home(), &profile) {
+            Ok(session) => {
+                sign_in_step.done_with("offline profile");
+                Some(session)
+            }
+            Err(error) => {
+                sign_in_step.failed(PlayStepFailure::Unavailable);
+                return Err(format!("Could not prepare the offline game session: {error}"));
+            }
+        }
+    } else if crate::developer_offline::enabled(tag) && who.is_none() {
         match crate::developer_offline::require_capability(tag) {
             Ok(()) => {
                 sign_in_step.done_with("offline");
