@@ -119,9 +119,7 @@ impl Launcher {
                     &t,
                 )
                 .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
-                    if let Err(e) = account::offline::disable() {
-                        log::warn!("Could not disable local account: {e}");
-                    }
+                    let _ = account::offline::disable();
                     cx.notify();
                 })),
             );
