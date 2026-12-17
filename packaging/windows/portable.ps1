@@ -1,0 +1,17 @@
+param([Parameter(ValueFromRemainingArguments = $true)][string[]] $LauncherArgs)
+$ErrorActionPreference = "Stop"
+$root = [System.IO.Path]::GetFullPath($PSScriptRoot)
+$exe = Join-Path $root "horizon-launcher.exe"
+if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { Write-Error "horizon-launcher.exe is missing."; exit 1 }
+$data = Join-Path $root "portable-data"
+$launcherData = Join-Path $data "launcher"
+$gameData = Join-Path $data "game"
+$buildData = Join-Path $data "build"
+foreach ($folder in @($data, $launcherData, $gameData, $buildData)) { New-Item -ItemType Directory -Force -Path $folder | Out-Null }
+# Refresh absolute roots every launch so moving the whole folder to another drive remains safe.
+$locationFile = Join-Path $data "location.json"
+$location = @{ version = 1; roots = @{ launcher = [System.IO.Path]::GetFullPath($launcherData); game = [System.IO.Path]::GetFullPath($gameData); build = [System.IO.Path]::GetFullPath($buildData) } }
+$location | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $locationFile -Encoding utf8
+$env:HORIZON_LAUNCHER_LOCATION_FILE = $locationFile
+& $exe @LauncherArgs
+exit $LASTEXITCODE
