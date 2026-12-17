@@ -13,6 +13,7 @@
 //! The Azure app (client ID) is Horizon's own and is configuration: `HORIZON_MSA_CLIENT_ID` at
 //! build time, or at run time to override it. Without one, sign-in says it is not configured.
 pub mod session;
+pub mod offline;
 
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -2729,6 +2730,12 @@ pub struct GameSession {
 /// The owner gate for the game about to start, then the selected account's session in a file
 /// for it, and the other accounts' for its splitscreen players.
 pub fn session_for_game(game_home: &Path) -> Result<GameSession, NoOwner> {
+    // An explicitly selected local profile takes precedence over Microsoft accounts.
+    // It supplies a legacy/offline session and never claims ownership of Java Edition.
+    if let Some(profile) = offline::selected()? {
+        return offline::write_game_session(game_home, &profile)
+            .map_err(|why| NoOwner { keyring: Some(why) });
+    }
     let mut accounts = Accounts::load();
     let pass = launch_for_game(
         &Endpoints::live(),
