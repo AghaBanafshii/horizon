@@ -977,6 +977,18 @@ pub fn links() -> Links {
         .map_or_else(Links::default, |links| Links::parse(&links.to_string()))
 }
 
+/// A portable install opts in by placing an empty `portable` marker beside the launcher
+/// executable. All mutable launcher, game and build data then live below `portable-data/`
+/// beside that executable, so moving the install folder moves its state too.
+fn portable_root() -> Option<PathBuf> {
+    if cfg!(test) {
+        return None;
+    }
+    let executable = std::env::current_exe().ok()?;
+    let install = executable.parent()?;
+    install.join("portable").is_file().then(|| install.join("portable-data"))
+}
+
 /// The launcher's data folder; `HORIZON_LAUNCHER_HOME` overrides it (for tests and scripts).
 pub fn data_dir() -> PathBuf {
     if let Some(home) = std::env::var_os("HORIZON_LAUNCHER_HOME").filter(|h| !h.is_empty()) {
@@ -984,6 +996,9 @@ pub fn data_dir() -> PathBuf {
     }
     if cfg!(test) {
         return crate::data_location::test_home().join("launcher");
+    }
+    if let Some(root) = portable_root() {
+        return root.join("launcher");
     }
     // A location that does not open stands in as the default folders, as
     // `data_location::startup` makes it for the window: never a panic here.
@@ -1023,6 +1038,9 @@ pub(crate) fn tool_safe(path: &Path) -> bool {
 /// link (horizon-mixins refuses one, and macOS's /tmp is one). On Windows, when the resolved
 /// path isn't [`tool_safe`], [`windows_build_dir`] names the same folder a way MinGW-w64 can open.
 pub fn build_dir() -> PathBuf {
+    if let Some(root) = portable_root() {
+        return root.join("build");
+    }
     // Tests keep it inside their scratch launcher folder (`data_dir`).
     if !cfg!(test) && std::env::var_os("HORIZON_LAUNCHER_HOME").is_none_or(|p| p.is_empty()) {
         // A location that does not open stands in as the default folders, as
@@ -2949,6 +2967,9 @@ pub fn game_home() -> PathBuf {
     }
     if cfg!(test) {
         return crate::data_location::test_home().join("game");
+    }
+    if let Some(root) = portable_root() {
+        return root.join("game");
     }
     // A location that does not open stands in as the default folders, as
     // `data_location::startup` makes it for the window: never a panic here.
