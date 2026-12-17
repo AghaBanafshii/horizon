@@ -2732,7 +2732,7 @@ pub struct GameSession {
 pub fn session_for_game(game_home: &Path) -> Result<GameSession, NoOwner> {
     // An explicitly selected local profile takes precedence over Microsoft accounts.
     // It supplies a legacy/offline session and never claims ownership of Java Edition.
-    if let Some(profile) = offline::selected()? {
+    if let Some(profile) = offline::selected().map_err(|e| NoOwner { keyring: Some(e.to_string()) })? {
         return offline::write_game_session(game_home, &profile)
             .map_err(|why| NoOwner { keyring: Some(why) });
     }
