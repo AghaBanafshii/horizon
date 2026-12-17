@@ -286,23 +286,22 @@ impl Launcher {
                 &t,
             )),
         };
-        // The top bar shows who plays; a row only when there is something to do about it: no
-        // account that owns the game (Play needs one), or offline. The glass look's top bar has
-        // Sign in with Microsoft and says Offline itself.
+        // Local profiles are the default route when no Microsoft-owned game account is
+        // selected. Online authentication remains available in Settings for online-mode play.
         if !t.glass {
             if self.owner == Some(false) {
                 rows = rows.child(index_row(
                     5,
-                    tr("Microsoft account"),
+                    tr("Local profile"),
                     Some(
                         div()
-                            .child(format!("{}.", tr(account::NEEDS_OWNER)))
+                            .child(tr("Choose a local profile for single-player and offline-mode servers."))
                             .into_any_element(),
                     ),
                     Some(
-                        microsoft::sign_in_button("gate-sign-in", &t)
+                        button("gate-offline-profile", "Choose offline profile", Kind::Secondary, &t)
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
-                                this.sign_in_to_play();
+                                this.go(Page::Settings);
                                 cx.notify();
                             }))
                             .into_any_element(),
@@ -315,11 +314,11 @@ impl Launcher {
                     tr("Playing offline"),
                     Some(
                         div()
-                            .child(tr("Online servers need a Microsoft account."))
+                            .child(tr("Online-mode servers require an authenticated account."))
                             .into_any_element(),
                     ),
                     Some(
-                        button("accounts", "Accounts…", Kind::Ghost, &t)
+                        button("accounts", "Account settings…", Kind::Ghost, &t)
                             .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                                 this.go(Page::Settings);
                                 cx.notify();
