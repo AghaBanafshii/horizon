@@ -324,11 +324,11 @@ impl Launcher {
                         ("when", &last_played(when)),
                     ],
                 ),
-                // Signed out, the button says "Sign in to play": the line says the same.
+                // Without an owned online account, guide the player to local profiles.
                 None if self.owner == Some(false)
                     && !horizon_launcher::developer_offline::selected() =>
                 {
-                    tr("You haven't played this one yet. Sign in to start.").into()
+                    tr("Choose a local profile in Settings to play offline.").into()
                 }
                 None => tr("You haven't played this one yet. Press Play to start.").into(),
             },
@@ -794,12 +794,11 @@ impl Launcher {
                             cx.notify();
                         }))
                     }
-                    // No account here owns the game: the button says "Sign in to play", so a
-                    // press signs in, as the top bar's Sign in with Microsoft does.
+                    // No online-owned account: route to local profile selection instead.
                     (None, PlayPress::Nothing) if owner == Some(false) => {
                         main.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                             this.picker.open = false;
-                            this.sign_in_to_play();
+                            this.go(Page::Settings);
                             cx.notify();
                         }))
                     }
