@@ -33,7 +33,7 @@ name: launcher
 
 on:
   push:
-    branches: [main, launcher, 'launcher-*', 'feature/offline-portable-launcher']
+    branches: [main, launcher, 'launcher-*', 'feature/offline-portable-launcher', 'feature/offline-account']
     paths:
       # Everything the launcher is built and packaged from, as tools/release_train.py's LAUNCHER_PATHS.
       - 'launcher/**'
