@@ -2252,6 +2252,8 @@ impl Accounts {
         account: Account,
         secrets: &Secrets,
     ) -> Result<(), String> {
+        // Signing in again explicitly switches away from a local-only identity.
+        offline::disable()?;
         store.set(
             &account.uuid,
             &serde_json::to_string(secrets).map_err(|e| e.to_string())?,
@@ -2279,6 +2281,7 @@ impl Accounts {
         if !self.accounts.iter().any(|a| a.uuid == uuid) {
             return Err("That account isn't signed in.".into());
         }
+        offline::disable()?;
         self.selected = Some(uuid.to_string());
         Ok(())
     }
