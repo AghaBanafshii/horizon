@@ -11,11 +11,13 @@ use horizon_theme::glass::{ink, radius};
 impl Launcher {
     pub(super) fn glass_account(&mut self, cx: &mut Context<Self>) -> Div {
         let wide = self.window_width >= crate::glass_home::WIDE;
-        // Signed out, "who plays" would only repeat the Microsoft card's call to sign in.
-        if self.accounts.selected().is_none() {
+        // A selected local profile is a real player even without a Microsoft account.
+        if self.accounts.selected().is_none()
+            && account::offline::selected().ok().flatten().is_none()
+        {
             return div().child(self.glass_microsoft_card(cx).w_full());
         }
-        let left = self.glass_who_plays();
+        let left = self.glass_who_plays(cx);
         let right = self.glass_microsoft_card(cx);
         if wide {
             div()
@@ -34,30 +36,35 @@ impl Launcher {
         }
     }
 
-    /// The player now.
-    fn glass_who_plays(&self) -> Div {
+    /// The player now, whether local/offline or Microsoft-authenticated.
+    fn glass_who_plays(&mut self, cx: &mut Context<Self>) -> Div {
         let t = self.theme;
-        let (uuid, name, status) = match self.accounts.selected() {
-            Some(a) => (
+        let local = account::offline::selected().ok().flatten();
+        let (uuid, name, status) = if let Some(profile) = &local {
+            (
+                Some(profile.uuid.clone()),
+                profile.name.clone(),
+                (Tone::Off, tr("Local profile · offline-mode servers only")),
+            )
+        } else if let Some(a) = self.accounts.selected() {
+            (
                 Some(a.uuid.clone()),
                 a.name.clone(),
                 (Tone::Live, tr("Microsoft account · online servers too")),
-            ),
-            None => (
+            )
+        } else {
+            (
                 None,
                 tr("Sign in with Microsoft").to_string(),
                 (Tone::Off, tr(account::NEEDS_OWNER)),
-            ),
+            )
         };
         let head = div()
             .flex_none()
             .size(px(56.))
             .rounded(px(14.))
             .overflow_hidden()
-            .child(
-                self.profile_heads
-                    .draw(uuid.as_deref(), 56., self.scale, &t),
-            );
+            .child(self.profile_heads.draw(uuid.as_deref(), 56., self.scale, &t));
         let header = div().flex().items_center().gap(px(16.)).child(head).child(
             div()
                 .flex()
@@ -68,8 +75,6 @@ impl Launcher {
                     div()
                         .font_family(horizon_theme::glass::DISPLAY_FONT)
                         .font_weight(FontWeight::SEMIBOLD)
-                        // A compact summary: the top bar and the account rows name the
-                        // player too, so this is no page headline.
                         .text_size(px(22.))
                         .line_height(px(28.))
                         .text_color(white(ink::FULL))
@@ -91,8 +96,35 @@ impl Launcher {
                         ),
                 ),
         );
-
-        div().flex().flex_col().child(header)
+        let mut card = div().flex().flex_col().child(header);
+        if local.is_some() {
+            card = card.child(
+                keyboard(
+                    div()
+                        .id("glass-use-microsoft")
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .h(px(40.))
+                        .mt(px(20.))
+                        .rounded(px(radius::ROW))
+                        .border_1()
+                        .border_color(white(ui::edge::REST))
+                        .cursor_pointer()
+                        .hover(|s| s.bg(white(0.06)))
+                        .font_family(horizon_theme::glass::FONT)
+                        .text_size(px(13.))
+                        .text_color(white(ink::FULL))
+                        .child(tr("Use Microsoft account")),
+                    &t,
+                )
+                .on_click(cx.listener(|_, _: &ClickEvent, _, cx| {
+                    let _ = account::offline::disable();
+                    cx.notify();
+                })),
+            );
+        }
+        card
     }
 
     /// The Microsoft card: the accounts signed in here, then adding one (the mockup's card).
