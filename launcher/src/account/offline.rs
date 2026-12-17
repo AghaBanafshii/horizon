@@ -70,6 +70,13 @@ pub fn add(name: &str) -> Result<Profile, String> {
     Ok(profile)
 }
 
+/// Turn off the local profile and return game launches to the selected Microsoft account.
+pub fn disable() -> Result<(), String> {
+    let mut data = load();
+    data.selected = None;
+    save(&data)
+}
+
 /// List the local profiles.
 pub fn list() -> Vec<Profile> {
     load().profiles
