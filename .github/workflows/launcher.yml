@@ -35,6 +35,7 @@ on:
   push:
     branches: [main, launcher, 'launcher-*', 'feature/offline-portable-launcher', 'feature/offline-account']
     paths:
+      - '.github/workflows/launcher.yml'
       # Everything the launcher is built and packaged from, as tools/release_train.py's LAUNCHER_PATHS.
       - 'launcher/**'
       - 'crates/horizon-addresses/**'
