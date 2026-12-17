@@ -126,15 +126,23 @@ impl Launcher {
         let left = self.download_left();
         let steps = self.preparing.then(|| self.steps(&version, left));
 
-        // Not prepared: an owner can have Horizon download Minecraft from Mojang; without an
-        // owner there is nothing to play, so signing in comes first.
+        // A local profile can play an already-prepared game or prepare from the player's
+        // existing Minecraft installation. It never grants ownership or enables Mojang downloads.
+        let offline_profile = account::offline::selected().ok().flatten().is_some();
         let first = (!prepared && !self.preparing)
             .then_some(self.owner)
-            .flatten();
-        // No launcher folder with Minecraft on this computer: an owner needs none.
+            .flatten()
+            .filter(|_| !offline_profile);
+        // No launcher folder with Minecraft on this computer: only an owner can download it.
         let no_install = self.settings.minecraft_dir.is_none();
         let resources_value = match first {
             _ if self.preparing => tr("Preparing…").to_string(),
+            _ if offline_profile && no_install && !prepared => tr(
+                "Offline profile selected. Choose an existing Minecraft installation in Settings; offline profiles cannot download Minecraft from Mojang.",
+            ).to_string(),
+            _ if offline_profile && !prepared => tr(
+                "Offline profile selected. Prepare from your existing Minecraft installation.",
+            ).to_string(),
             Some(true) if no_install => trf(
                 "Not prepared. Play downloads Minecraft {version} from Mojang for your account and prepares it.",
                 &[("version", &version)],
@@ -159,7 +167,7 @@ impl Launcher {
             },
             &t,
         );
-        if self.preparing {
+        if self.preparing || (offline_profile && no_install && !prepared) {
             prepare = disabled(prepare);
         } else {
             prepare = prepare.on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
