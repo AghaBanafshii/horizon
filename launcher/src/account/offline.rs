@@ -93,7 +93,7 @@ pub fn remove(who: &str) -> Result<(), String> {
         .map(|p| p.uuid.clone())
         .ok_or("That offline profile was not found.")?;
     data.profiles.retain(|p| p.uuid != found);
-    if data.selected.as_deref() == Some(&found) {
+    if data.selected.as_deref() == Some(found.as_str()) {
         data.selected = data.profiles.first().map(|p| p.uuid.clone());
     }
     save(&data)
