@@ -3,7 +3,7 @@
 1. Extract the ZIP to any writable folder, including a USB drive or `D:\Horizon`.
 2. Run `Horizon-Portable.cmd`.
 3. Keep the entire folder together when moving it. The launcher refreshes its location pointer on every start, so it follows the folder to a different drive letter.
-4. Launcher settings, Minecraft data, downloaded builds and Offline Account profiles are stored in `portable-data.
+4. Launcher settings, Minecraft data, downloaded builds and Offline Account profiles are stored in `portable-data`.
 
 ## Offline Account
 
