@@ -729,19 +729,27 @@ impl Launcher {
 
     /// Settings' Microsoft accounts: who is signed in and plays, the sign-in with its code. The
     /// rows are numbered from 01; returns them and how many there are.
-    pub(crate) fn account_rows(&mut self, cx: &mut Context<Self>) -> (Div, usize) {
+    pub(crate) fn account_rows(&mut self, _cx: &mut Context<Self>) -> (Div, usize) {
         let t = self.theme;
-        let (mut rows, mut n) = self.microsoft_rows(cx);
-        n += 1;
-        let (title, detail, action) = self.sign_in_parts(cx);
-        rows = rows.child(index_row(
-            n,
-            title,
-            Some(detail.into_any_element()),
-            action,
+        let selected = account::offline::selected().ok().flatten();
+        let (name, detail) = match selected {
+            Some(profile) => (
+                profile.name,
+                tr("Local profile · single-player and offline-mode servers only."),
+            ),
+            None => (
+                tr("No local profile selected").to_string(),
+                tr("Create one with: Horizon-Portable.cmd account offline add PlayerName"),
+            ),
+        };
+        let row = index_row(
+            1,
+            name,
+            Some(div().child(detail).into_any_element()),
+            None,
             &t,
-        ));
-        (rows, n)
+        );
+        (div().flex().flex_col().child(row), 1)
     }
 
     /// The Microsoft accounts signed in here: each one's head, name and state, Play as,
