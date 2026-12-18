@@ -52,11 +52,10 @@ const INDEX: [&[&str]; 10] = [
         "Light",
     ],
     &[
-        "Microsoft account",
-        "Sign in with Microsoft",
-        "Sign out",
-        "Play as",
-        "Skin",
+        "Local player profiles",
+        "Offline profile",
+        "Single-player",
+        "Offline-mode servers",
     ],
     &[
         "Install new versions automatically",
