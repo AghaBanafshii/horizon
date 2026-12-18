@@ -152,7 +152,7 @@ impl Launcher {
                 &[("version", &version)],
             ),
             Some(false) => trf(
-                "Not prepared. Sign in with the Microsoft account that owns Minecraft {version} first.",
+                "Not prepared. Choose a local offline profile in Settings before playing {version}.",
                 &[("version", &version)],
             ),
             None => backend::resources_summary(prepared, !silent, &version),
