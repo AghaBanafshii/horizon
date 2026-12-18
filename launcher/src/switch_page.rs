@@ -47,9 +47,12 @@ fn account_menu_subtitle_color(needs_sign_in: bool, t: &Theme) -> Hsla {
 impl Launcher {
     /// The chip's two lines: the name that plays, and how.
     pub(super) fn who_plays(&self) -> (String, &'static str) {
+        if let Ok(Some(profile)) = account::offline::selected() {
+            return (profile.name, tr("Local offline profile"));
+        }
         match self.accounts.selected() {
             Some(a) => (a.name.clone(), tr("Microsoft account")),
-            None => (String::new(), tr("Sign in with Microsoft")),
+            None => (tr("No local profile").to_string(), tr("Choose an offline profile in Settings")),
         }
     }
 
