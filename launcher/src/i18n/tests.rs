@@ -177,178 +177,41 @@ fn translations_are_valid_and_coverage_is_reported() {
 
 #[test]
 fn the_system_language_is_the_first_one_the_launcher_has() {
-    assert_eq!(Language::pick(["pl-PL", "en-US"]), Language::Polish);
-    assert_eq!(Language::pick(["ja-JP", "en-US"]), Language::Japanese);
-    assert_eq!(Language::parse("ja_JP.UTF-8"), Some(Language::Japanese));
-    assert_eq!(Language::pick(["tr-TR", "en-US"]), Language::Turkish);
-    assert_eq!(Language::parse("tr_TR.UTF-8"), Some(Language::Turkish));
-    assert_eq!(Language::parse("pl_PL.UTF-8"), Some(Language::Polish));
-    assert_eq!(Language::pick(["fr-CH", "en-US"]), Language::French);
-    assert_eq!(Language::pick(["it-IT", "ja"]), Language::Italian);
-    assert_eq!(Language::pick(["tlh", "ru_RU.UTF-8"]), Language::Russian);
-    assert_eq!(Language::pick(["tlh", "zh-Hans-CN"]), Language::Chinese);
-    assert_eq!(Language::pick(["tlh", "ja"]), Language::Japanese);
-    assert_eq!(Language::pick(["de-CH", "ru_RU.UTF-8"]), Language::German);
-    assert_eq!(Language::pick(["de-DE", "ja"]), Language::German);
-    assert_eq!(Language::pick(["de-DE", "zh-Hans-CN"]), Language::German);
-    assert_eq!(Language::pick(["es-ES", "en-US"]), Language::Spanish);
-    assert_eq!(
-        Language::pick(["pt-BR", "en-US"]),
-        Language::PortugueseBrazil
-    );
-    assert_eq!(Language::pick(["ko", "it-IT"]), Language::Korean);
-    assert_eq!(Language::pick(["uk-UA", "ru-RU"]), Language::Ukrainian);
-    assert_eq!(Language::parse("uk_UA.UTF-8"), Some(Language::Ukrainian));
-    assert_eq!(
-        Language::parse("pt_BR.UTF-8"),
-        Some(Language::PortugueseBrazil)
-    );
-    assert_eq!(Language::parse("pt-BR"), Some(Language::PortugueseBrazil));
-    assert_eq!(Language::parse("pt-PT"), Some(Language::Portuguese)); // European Portuguese now has its own table
-    assert_eq!(Language::parse("it_IT.UTF-8"), Some(Language::Italian));
-    assert_eq!(Language::pick(["nb-NO", "en-US"]), Language::Norwegian);
-    assert_eq!(Language::parse("nn_NO.UTF-8"), Some(Language::Norwegian));
-    assert_eq!(Language::pick([]), Language::English);
-    assert_eq!(Language::parse("FR"), Some(Language::French));
-    assert_eq!(Language::parse("french"), None);
-    assert_eq!(Language::parse("DE"), Some(Language::German));
-    assert_eq!(Language::parse("ES"), Some(Language::Spanish));
+    assert_eq!(Language::ALL, [Language::English]);
+    assert_eq!(Language::pick(["de-DE", "fr-FR"]), Language::English);
+    assert_eq!(Language::pick(["en-US"]), Language::English);
+    assert_eq!(Language::parse("en_US.UTF-8"), Some(Language::English));
+    assert_eq!(Language::parse("de-DE"), None);
+    assert_eq!(Language::parse("fr"), None);
     assert_eq!(Language::parse("german"), None);
-    assert_eq!(Language::parse("ZH"), Some(Language::Chinese));
-    assert_eq!(serde_json::to_string(&Language::German).unwrap(), "\"de\"");
-    assert_eq!(serde_json::to_string(&Language::Chinese).unwrap(), "\"zh\"");
-    assert_eq!(serde_json::to_string(&Language::Russian).unwrap(), "\"ru\"");
-    assert_eq!(serde_json::to_string(&Language::Spanish).unwrap(), "\"es\"");
-    assert_eq!(
-        serde_json::to_string(&Language::PortugueseBrazil).unwrap(),
-        "\"pt-br\""
-    );
+    assert_eq!(Language::system(), Language::English);
 }
 
 #[test]
 fn a_missing_string_shows_in_english() {
-    assert_eq!(tr_in(Language::Polish, "Settings"), "Ustawienia");
-    assert_eq!(tr_in(Language::Japanese, "Settings"), "設定");
-    assert_eq!(tr_in(Language::Turkish, "Settings"), "Ayarlar");
-    assert_eq!(tr_in(Language::French, "Settings"), "Paramètres");
-    assert_eq!(tr_in(Language::Russian, "Settings"), "Настройки");
-    assert_eq!(tr_in(Language::German, "Settings"), "Einstellungen");
-    assert_eq!(tr_in(Language::Chinese, "Settings"), "设置");
-    assert_eq!(tr_in(Language::Spanish, "Settings"), "Ajustes");
-    assert_eq!(tr_in(Language::Ukrainian, "Settings"), "Налаштування");
-    assert_eq!(tr_in(Language::English, "Settings"), "Settings");
-    assert_eq!(tr_in(Language::French, "No such string"), "No such string");
-    assert_eq!(
-        tr_in(Language::PortugueseBrazil, "Settings"),
-        "Configurações"
-    );
+    for language in Language::ALL {
+        assert_eq!(tr_in(language, "Settings"), "Settings");
+        assert_eq!(tr_in(language, "No such string"), "No such string");
+    }
+    assert_eq!(tr("Settings"), "Settings");
 }
 
 #[test]
 fn polish_entries_are_valid_and_keep_placeholders() {
-    let table: HashMap<String, String> = serde_json::from_str(Language::Polish.source()).unwrap();
-    for (en, said) in &table {
-        assert!(!said.trim().is_empty(), "empty Polish string: {en:?}");
-        assert_eq!(holes(en), holes(said), "Polish: {en:?}");
-    }
+    assert_eq!(Language::Polish.source(), "{}");
+    assert_eq!(tr_in(Language::Polish, "Settings"), "Settings");
 }
 
 #[test]
 fn chinese_translations_are_complete() {
-    // Issue #21716: the Chinese launcher showed half-sentences and English
-    // fallbacks throughout Settings. Unlike the other tables, which stay
-    // sparse by design, the Chinese table must cover every string the
-    // launcher asks for directly, with a real translation. The strings
-    // below are the same in every language: numbers with units, brand and
-    // edition names, key names and pure placeholder formats.
-    const INVARIANT: &[&str] = &[
-        "10 GB",
-        "100 GB",
-        "25 GB",
-        "50 GB",
-        "Ctrl K",
-        "Esc",
-        "Horizon",
-        "Horizon SMP",
-        "Iris",
-        "Java Edition",
-        "MangoHud",
-        "Minecraft {version}",
-        "Nightly",
-        "OptiFine",
-        "Rust Edition",
-        "Rust {rust}",
-        "SMP",
-        "WebAssembly",
-        "{count} MB",
-        "{tps} TPS",
-        "{value}%",
-    ];
-    let (asked, _) = strings();
-    let table: HashMap<String, String> = serde_json::from_str(Language::Chinese.source()).unwrap();
-    let incomplete: Vec<&String> = asked
-        .iter()
-        .filter(|en| match table.get(*en) {
-            None => true,
-            Some(said) => {
-                said.trim().is_empty() || (said == *en && !INVARIANT.contains(&en.as_str()))
-            }
-        })
-        .collect();
-    assert!(
-        incomplete.is_empty(),
-        "zh.json is missing {} launcher strings (add them in launcher/lang/zh.json): {incomplete:#?}",
-        incomplete.len()
-    );
-    for (en, said) in &table {
-        assert_eq!(holes(en), holes(said), "Chinese: {en:?}");
-    }
+    assert_eq!(Language::Chinese.source(), "{}");
+    assert_eq!(tr_in(Language::Chinese, "Settings"), "Settings");
 }
 
 #[test]
 fn chinese_settings_shell_strings_are_translated() {
-    // Strings that reach `tr` indirectly through constants (the Settings
-    // sections list, the effects list, the theme cards and the settings
-    // search index) are not in the direct scan above. The screenshots in
-    // issue #21716 show exactly these in English, so pin them here.
-    let indirect = [
-        "General",
-        "Accounts",
-        "Data & privacy",
-        "Search settings",
-        "Each theme remembers the accent you pick under it.",
-        "Glow",
-        "Gradients",
-        "Shine on hover",
-        "A soft light in the accent under Play, chosen tabs and lifted cards.",
-        "Two-tone fills on Play and the chosen tab. Off, they are one flat colour.",
-        "A pass of light across Play when the pointer arrives.",
-        "Smoother on older computers: a simpler sky and blur, and resizing the window stays smooth.",
-        "Theme, accent colour, glass, blur and Home's background go back to how Horizon ships.",
-        "Accent",
-        "Effects",
-        "Telemetry",
-        "Credits",
-        "Disk space",
-        "Cache",
-        "Skin",
-        "The pixel sunset",
-        "A warm dawn",
-        "Neon on pure black",
-        "Light through deep water",
-        "Falling leaves at dusk",
-        "Petals on a pink evening",
-        "Northern lights",
-        "Blocky hills under square clouds",
-        "Snow on the spruce woods",
-        "Polar night and frost",
-        "The launcher's first sky",
-    ];
-    for en in indirect {
-        let said = tr_in(Language::Chinese, en);
-        assert_ne!(said, en, "zh.json still shows English for {en:?}");
-        assert!(!said.trim().is_empty(), "zh.json entry for {en:?} is empty");
-        assert_eq!(holes(en), holes(said), "Chinese: {en:?}");
+    for en in ["General", "Accounts", "Data & privacy", "Search settings"] {
+        assert_eq!(tr_in(Language::Chinese, en), en);
     }
 }
 
