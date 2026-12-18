@@ -1,10 +1,4 @@
-//! The launcher's languages: English (the strings in the code), French, Russian, German and
-//! Spanish, the languages Horizon's own game menus have, Simplified Chinese, Ukrainian,
-//! Polish, Brazilian Portuguese, Japanese, Turkish, Korean and Croatian. A table per language (`launcher/lang/<code>.json`) maps each English string to its
-//! translation; a string the table lacks shows in English.
-//!
-//! The language follows the system's unless the player picks one in Settings
-//! (`Settings::language`). Translations are Horizon's own, written for this launcher.
+//! The portable launcher ships English only. Its source strings are the English UI text.
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::hash::{BuildHasherDefault, Hash, Hasher};
@@ -280,6 +274,7 @@ impl Language {
         Self::Silesian,
         Self::Venetian,
     ];
+    */
 
     /// Its code in `settings.json` and on the command line.
     pub fn code(self) -> &'static str {
@@ -475,27 +470,12 @@ impl Language {
     /// explicitly, while other Portuguese variants (such as `pt-PT`) are not
     /// mapped to it.
     pub fn parse(code: &str) -> Option<Self> {
-        let lower = code.trim().to_ascii_lowercase();
-        let clean = lower.split(['.', '@']).next().unwrap_or("");
-        let normalized = clean.replace('_', "-");
-
-        if normalized == "pt-br" {
-            return Some(Self::PortugueseBrazil);
-        }
-
-        let base = match normalized.split('-').next().unwrap_or("") {
-            // Systems name Norwegian by its written form: Bokmål (`nb-NO`, what macOS and Windows
-            // report) or Nynorsk (`nn`). The launcher's one table is Bokmål.
-            "nb" | "nn" => "no",
-            base => base,
-        };
-
-        Self::ALL
-            .into_iter()
-            .find(|language| language.code() == base)
+        let normalized = code.trim().to_ascii_lowercase().replace('_', "-");
+        (normalized == "en" || normalized.starts_with("en-"))
+            .then_some(Self::English)
     }
 
-    /// The first of the system's preferred languages the launcher has, else English.
+    /// English is the only language shipped by the portable launcher.
     pub fn pick<'a>(preferred: impl IntoIterator<Item = &'a str>) -> Self {
         preferred
             .into_iter()
@@ -503,103 +483,14 @@ impl Language {
             .unwrap_or_default()
     }
 
-    /// The system's language, as far as the launcher has it.
+    /// The portable launcher's fixed language.
     pub fn system() -> Self {
-        let locales: Vec<String> = sys_locale::get_locales().collect();
-        Self::pick(locales.iter().map(String::as_str))
+        Self::English
     }
 
     /// The table, as shipped: English text to this language's.
     fn source(self) -> &'static str {
-        match self {
-            Self::English => "{}",
-            Self::French => include_str!("../lang/fr.json"),
-            Self::Russian => include_str!("../lang/ru.json"),
-            Self::German => include_str!("../lang/de.json"),
-            Self::Chinese => include_str!("../lang/zh.json"),
-            Self::Spanish => include_str!("../lang/es.json"),
-            Self::Ukrainian => include_str!("../lang/uk.json"),
-            Self::Polish => include_str!("../lang/pl.json"),
-            Self::PortugueseBrazil => include_str!("../lang/pt-br.json"),
-            Self::Japanese => include_str!("../lang/ja.json"),
-            Self::Turkish => include_str!("../lang/tr.json"),
-            Self::Korean => include_str!("../lang/ko.json"),
-            Self::Croatian => include_str!("../lang/hr.json"),
-            Self::Arabic => include_str!("../lang/ar.json"),
-            Self::Hindi => include_str!("../lang/hi.json"),
-            Self::Indonesian => include_str!("../lang/id.json"),
-            Self::Portuguese => include_str!("../lang/pt.json"),
-            Self::Hebrew => include_str!("../lang/he.json"),
-            Self::Hungarian => include_str!("../lang/hu.json"),
-            Self::Romanian => include_str!("../lang/ro.json"),
-            Self::Danish => include_str!("../lang/da.json"),
-            Self::Finnish => include_str!("../lang/fi.json"),
-            Self::Norwegian => include_str!("../lang/no.json"),
-            Self::Bulgarian => include_str!("../lang/bg.json"),
-            Self::Slovak => include_str!("../lang/sk.json"),
-            Self::Lithuanian => include_str!("../lang/lt.json"),
-            Self::Italian => include_str!("../lang/it.json"),
-            Self::Dutch => include_str!("../lang/nl.json"),
-            Self::Vietnamese => include_str!("../lang/vi.json"),
-            Self::Thai => include_str!("../lang/th.json"),
-            Self::Urdu => include_str!("../lang/ur.json"),
-            Self::Czech => include_str!("../lang/cs.json"),
-            Self::Swedish => include_str!("../lang/sv.json"),
-            Self::Greek => include_str!("../lang/el.json"),
-            Self::Persian => include_str!("../lang/fa.json"),
-            Self::Catalan => include_str!("../lang/ca.json"),
-            Self::Estonian => include_str!("../lang/et.json"),
-            Self::Latvian => include_str!("../lang/lv.json"),
-            Self::Slovenian => include_str!("../lang/sl.json"),
-            Self::Serbian => include_str!("../lang/sr.json"),
-            Self::Icelandic => include_str!("../lang/is.json"),
-            Self::Afrikaans => include_str!("../lang/af.json"),
-            Self::Malay => include_str!("../lang/ms.json"),
-            Self::Belarusian => include_str!("../lang/be.json"),
-            Self::Azerbaijani => include_str!("../lang/az.json"),
-            Self::Uzbek => include_str!("../lang/uz.json"),
-            Self::Kazakh => include_str!("../lang/kk.json"),
-            Self::Georgian => include_str!("../lang/ka.json"),
-            Self::Armenian => include_str!("../lang/hy.json"),
-            Self::Bosnian => include_str!("../lang/bs.json"),
-            Self::Macedonian => include_str!("../lang/mk.json"),
-            Self::Albanian => include_str!("../lang/sq.json"),
-            Self::Welsh => include_str!("../lang/cy.json"),
-            Self::Irish => include_str!("../lang/ga.json"),
-            Self::Basque => include_str!("../lang/eu.json"),
-            Self::Galician => include_str!("../lang/gl.json"),
-            Self::Filipino => include_str!("../lang/fil.json"),
-            Self::Tamil => include_str!("../lang/ta.json"),
-            Self::Mongolian => include_str!("../lang/mn.json"),
-            Self::Lao => include_str!("../lang/lo.json"),
-            Self::Somali => include_str!("../lang/so.json"),
-            Self::Frisian => include_str!("../lang/fy.json"),
-            Self::ScottishGaelic => include_str!("../lang/gd.json"),
-            Self::Luxembourgish => include_str!("../lang/lb.json"),
-            Self::Kyrgyz => include_str!("../lang/ky.json"),
-            Self::Kannada => include_str!("../lang/kn.json"),
-            Self::Maltese => include_str!("../lang/mt.json"),
-            Self::Esperanto => include_str!("../lang/eo.json"),
-            Self::Hawaiian => include_str!("../lang/haw.json"),
-            Self::Igbo => include_str!("../lang/ig.json"),
-            Self::Latin => include_str!("../lang/la.json"),
-            Self::Tatar => include_str!("../lang/tt.json"),
-            Self::Yiddish => include_str!("../lang/yi.json"),
-            Self::Yoruba => include_str!("../lang/yo.json"),
-            Self::Zulu => include_str!("../lang/zu.json"),
-            Self::Bashkir => include_str!("../lang/ba.json"),
-            Self::Breton => include_str!("../lang/br.json"),
-            Self::Chuvash => include_str!("../lang/cv.json"),
-            Self::Faroese => include_str!("../lang/fo.json"),
-            Self::Friulian => include_str!("../lang/fur.json"),
-            Self::Limburgish => include_str!("../lang/li.json"),
-            Self::Lombard => include_str!("../lang/lmo.json"),
-            Self::Occitan => include_str!("../lang/oc.json"),
-            Self::Sakha => include_str!("../lang/sah.json"),
-            Self::NorthernSami => include_str!("../lang/se.json"),
-            Self::Silesian => include_str!("../lang/szl.json"),
-            Self::Venetian => include_str!("../lang/vec.json"),
-        }
+        "{}"
     }
 }
 
