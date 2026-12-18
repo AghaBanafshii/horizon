@@ -68,7 +68,8 @@ impl Launcher {
 
     /// Everyone the player can play as (each account's UUID, name, subtitle, and sign-in flag).
     pub(super) fn players(&self) -> Vec<AccountMenuRow> {
-        account_menu_rows(&self.accounts.accounts, &self.auth_status)
+        // The portable launcher exposes only the local offline profile in its account chip.
+        Vec::new()
     }
 
     /// The menu under the account chip, while open.
@@ -154,7 +155,7 @@ impl Launcher {
                 .text_color(t.muted)
                 .cursor_pointer()
                 .hover(move |s| s.bg(t.plate_soft).text_color(t.ink))
-                .child(tr("Manage accounts"))
+                .child(tr("Offline profile settings"))
                 .on_click(cx.listener(|this, _: &ClickEvent, _, cx| {
                     this.account_menu = false;
                     this.go(Page::Settings);
