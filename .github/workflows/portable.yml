@@ -1,0 +1,64 @@
+name: portable
+on:
+  push:
+    branches:
+      - feature/portable-offline-account
+      - feature/offline-portable-launcher
+      - feature/offline-account
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portable-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-portable:
+    name: Build Windows x64 portable ZIP
+    runs-on: windows-latest
+    timeout-minutes: 90
+    env:
+      HORIZON_TELEMETRY_URL: "off"
+      HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
+      HORIZON_CURSEFORGE_API_KEY: ${{ secrets.HORIZON_CURSEFORGE_API_KEY }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable, 2026-11
+        with:
+          toolchain: stable
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: launcher -> target
+          shared-key: windows-portable
+      - name: Build unsigned portable launcher
+        shell: pwsh
+        run: cargo build --release --locked --manifest-path launcher/Cargo.toml
+      - name: Assemble portable folder and ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $stage = Join-Path $env:RUNNER_TEMP "horizon-portable"
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item "launcher/target/release/horizon-launcher.exe" (Join-Path $stage "horizon-launcher.exe")
+          Copy-Item "packaging/windows/portable.ps1" (Join-Path $stage "portable.ps1")
+          Copy-Item "packaging/windows/Horizon-Portable.cmd" (Join-Path $stage "Horizon-Portable.cmd")
+          Copy-Item "packaging/windows/PORTABLE-README.md" (Join-Path $stage "README.md")
+          $version = (Get-Content "launcher/Cargo.toml" | Select-String '^version = ' | Select-Object -First 1).Line.Split('"')[1]
+          $zip = Join-Path $env:RUNNER_TEMP "Horizon-Portable-Windows-x64-$version.zip"
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -CompressionLevel Optimal
+          "PORTABLE_ZIP=$zip" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "### Portable ZIP: Horizon-Portable-Windows-x64-$version.zip" | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+      - name: Upload portable ZIP
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: horizon-portable-windows-x64
+          path: ${{ env.PORTABLE_ZIP }}
+          if-no-files-found: error
+          retention-days: 14
