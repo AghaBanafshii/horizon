@@ -991,7 +991,7 @@ impl Launcher {
                     div()
                         .rounded(px(16.))
                         .border_1()
-                        .border_color(white(ui::edge::REST))
+                        .border_color(ui::white(ui::edge::REST))
                         .p(px(24.))
                         .child(ui::text(14., FontWeight::NORMAL, ink::BODY).child(tr(
                             "Create or select a local player profile in Account settings.",
