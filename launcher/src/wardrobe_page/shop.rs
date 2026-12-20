@@ -229,8 +229,7 @@ impl Launcher {
         };
         let offered = rules::currencies(&c);
         if !(self.shop.currency.as_ref()).is_some_and(|x| offered.contains(x)) {
-            let locale = sys_locale::get_locale();
-            self.shop.currency = rules::guess_currency(&offered, locale.as_deref());
+            self.shop.currency = rules::guess_currency(&offered, None);
         }
         let currency = self.shop.currency.clone().unwrap_or_default();
         let head = div()

@@ -2,7 +2,7 @@
 //! local-first: Microsoft sign-in is not presented in the account settings UI.
 
 use super::*;
-use crate::glass_ui::{self as ui, white, Tone};
+use crate::glass_ui::{self as ui, white};
 use horizon_theme::glass::{ink, radius};
 
 impl Launcher {
