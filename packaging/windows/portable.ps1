@@ -14,5 +14,6 @@ $location = @{ version = 1; roots = @{ launcher = [System.IO.Path]::GetFullPath(
 $json = $location | ConvertTo-Json -Depth 5
 [System.IO.File]::WriteAllText($locationFile, $json, [System.Text.UTF8Encoding]::new($false))
 $env:HORIZON_LAUNCHER_LOCATION_FILE = $locationFile
+$env:HORIZON_PORTABLE = "1"
 & $exe @LauncherArgs
 exit $LASTEXITCODE

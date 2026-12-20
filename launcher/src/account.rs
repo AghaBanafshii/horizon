@@ -38,6 +38,11 @@ const SIGN_IN_AGAIN: &str = "Your Microsoft sign-in expired. Sign in again.";
 /// The Minecraft token is renewed when it has less than this left.
 const RENEW_BEFORE: u64 = 3600;
 
+/// Whether this process was started by the Windows Portable launcher.
+pub fn portable_mode() -> bool {
+    std::env::var_os("HORIZON_PORTABLE").is_some_and(|value| value == "1")
+}
+
 /// The configured Azure app, if any: the run-time variable wins over the build-time one, and an
 /// empty value means none.
 pub fn client_id() -> Option<String> {

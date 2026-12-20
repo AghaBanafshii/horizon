@@ -622,6 +622,15 @@ pub(crate) fn play_press(prepared: bool, owner: Option<bool>, busy: bool) -> Pla
 /// when it prepares first, "Sign in to play" when no account here owns the game (it does
 /// nothing then), "Play" otherwise (dimmed while the keychain is still being read).
 pub(crate) fn play_label(press: PlayPress, owner: Option<bool>) -> &'static str {
+    if crate::account::portable_mode()
+        || crate::account::offline::selected().ok().flatten().is_some()
+    {
+        return match press {
+            PlayPress::PrepareThenPlay => "Prepare & play",
+            PlayPress::Nothing => "Play",
+            PlayPress::Play => "Play",
+        };
+    }
     match (press, owner) {
         (PlayPress::PrepareThenPlay, _) => "Prepare & play",
         (PlayPress::Nothing, Some(false)) => "Sign in to play",

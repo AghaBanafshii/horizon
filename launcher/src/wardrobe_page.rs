@@ -986,6 +986,18 @@ impl Launcher {
             });
         let page = div().flex().flex_col().gap(px(24.)).child(header);
         if signed_out {
+            if crate::account::portable_mode() {
+                return page.child(
+                    div()
+                        .rounded(px(16.))
+                        .border_1()
+                        .border_color(white(ui::edge::REST))
+                        .p(px(24.))
+                        .child(ui::text(14., FontWeight::NORMAL, ink::BODY).child(tr(
+                            "Create or select a local player profile in Account settings.",
+                        ))),
+                );
+            }
             return page.child(self.wardrobe_sign_in(cx));
         }
         let viewer = self.wardrobe_dress(cx);

@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 90
     env:
       HORIZON_TELEMETRY_URL: "off"
-      HORIZON_MSA_CLIENT_ID: ${{ vars.HORIZON_MSA_CLIENT_ID }}
+      HORIZON_PORTABLE: "1"
       HORIZON_CURSEFORGE_API_KEY: ${{ secrets.HORIZON_CURSEFORGE_API_KEY }}
     steps:
       - name: Check out source

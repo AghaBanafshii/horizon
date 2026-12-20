@@ -1091,7 +1091,7 @@ impl Launcher {
             .children(self.glass_account_menu(cx));
 
         // Signing in with Microsoft, while nobody is: the mockup's button.
-        let sign_in = self.accounts.selected().is_none().then(|| {
+        let sign_in = (!crate::account::portable_mode() && self.accounts.selected().is_none()).then(|| {
             keyboard(
                 div()
                     .id("topbar-sign-in")
